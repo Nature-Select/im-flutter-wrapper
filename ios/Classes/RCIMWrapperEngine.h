@@ -7,11 +7,12 @@
 
 #import <Flutter/Flutter.h>
 #import <Foundation/Foundation.h>
+#import <RongIMLibCore/RongIMLibCore.h>
 #import <RongIMWrapper/RongIMWrapper.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
-@interface RCIMWrapperEngine : NSObject <FlutterPlugin, RCIMIWEngineDelegate>
+@interface RCIMWrapperEngine : NSObject <FlutterPlugin, RCIMIWEngineDelegate, RCIMClientReceiveMessageDelegate>
 
 @property (nonatomic, strong) NSArray<Class> *messageContentClassList;
 

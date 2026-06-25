@@ -3804,6 +3804,26 @@ class RCIMWrapperMethodChannel extends RCIMWrapperPlatform {
         log("[RC:Flutter] engine:onRemoteUltraGroupMessageExpansionUpdated invoke finished");
         break;
 
+      case 'engine:onRemoteMessageModified':
+        Map<dynamic, dynamic> arguments = call.arguments;
+        List<String> messageUIdsStr = [];
+        arguments['messageUIds']?.forEach((element) {
+          if (element != null) {
+            messageUIdsStr.add(element.toString());
+          }
+        });
+
+        List<String>? messageUIds = messageUIdsStr;
+
+        engine?.onRemoteMessageModified?.call(messageUIds);
+        log("[RC:Flutter] engine:onRemoteMessageModified invoke finished");
+        break;
+
+      case 'engine:onRemoteMessageModifiedSyncCompleted':
+        engine?.onRemoteMessageModifiedSyncCompleted?.call();
+        log("[RC:Flutter] engine:onRemoteMessageModifiedSyncCompleted invoke finished");
+        break;
+
       case 'engine:onRemoteUltraGroupMessageModified':
         Map<dynamic, dynamic> arguments = call.arguments;
         List<RCIMIWMessage> messagesStr = [];

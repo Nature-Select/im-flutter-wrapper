@@ -7591,6 +7591,28 @@ class RCIMIWEngine {
 
   /// [ZH]
   /// ---
+  /// 普通单聊/群聊消息被服务端修改。
+  /// - [messageUIds] 被修改的消息 UID 集合
+  /// ---
+  /// [EN]
+  /// ---
+  /// Private/group messages were modified by server.
+  /// - [messageUIds] The collection of modified message UIDs.
+  /// ---
+  Function(List<String>? messageUIds)? onRemoteMessageModified;
+
+  /// [ZH]
+  /// ---
+  /// 离线普通单聊/群聊消息修改记录同步完成。
+  /// ---
+  /// [EN]
+  /// ---
+  /// Offline private/group message modification sync completed.
+  /// ---
+  Function()? onRemoteMessageModifiedSyncCompleted;
+
+  /// [ZH]
+  /// ---
   /// 超级群消息被更改
   /// - [messages] 被更新的消息集合
   /// ---

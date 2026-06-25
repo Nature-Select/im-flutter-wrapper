@@ -46,6 +46,7 @@ static RCIMWrapperEngine *instance = nil;
 }
 
 - (void)destroy:(FlutterMethodCall *)call result:(FlutterResult)result {
+  [[RCCoreClient sharedCoreClient] removeReceiveMessageDelegate:self];
   [self.engine destroy];
   self.engine = nil;
   dispatch_to_main_queue(^{
@@ -537,6 +538,8 @@ static RCIMWrapperEngine *instance = nil;
   self.engine = [RCIMIWEngine create:appkey options:options];
   [self.engine setEngineDelegate:self];
   [self.engine registerCustomMessage:self.messageContentClassList];
+  [[RCCoreClient sharedCoreClient] removeReceiveMessageDelegate:self];
+  [[RCCoreClient sharedCoreClient] addReceiveMessageDelegate:self];
   result(nil);
 }
 
@@ -8079,6 +8082,33 @@ static RCIMWrapperEngine *instance = nil;
   dispatch_to_main_queue(^{
     typeof(weak) strong = weak;
     [strong invokeMethod:@"engine:onRemoteUltraGroupMessageExpansionUpdated" arguments:arguments.copy];
+  });
+}
+
+- (void)onMessagesModified:(NSArray<RCMessage *> *)messages {
+  NSMutableDictionary *arguments = [NSMutableDictionary dictionary];
+  NSMutableArray *messageUIds = [NSMutableArray array];
+
+  for (RCMessage *message in messages) {
+    if (message.messageUId.length > 0) {
+      [messageUIds addObject:message.messageUId];
+    }
+  }
+
+  [arguments setValue:messageUIds.copy forKey:@"messageUIds"];
+
+  __weak typeof(self.channel) weak = self.channel;
+  dispatch_to_main_queue(^{
+    typeof(weak) strong = weak;
+    [strong invokeMethod:@"engine:onRemoteMessageModified" arguments:arguments.copy];
+  });
+}
+
+- (void)onModifiedMessageSyncCompleted {
+  __weak typeof(self.channel) weak = self.channel;
+  dispatch_to_main_queue(^{
+    typeof(weak) strong = weak;
+    [strong invokeMethod:@"engine:onRemoteMessageModifiedSyncCompleted" arguments:nil];
   });
 }
 

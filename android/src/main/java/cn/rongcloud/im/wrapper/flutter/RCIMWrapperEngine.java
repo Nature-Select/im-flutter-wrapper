@@ -256,6 +256,9 @@ import io.flutter.plugin.common.MethodCall;
 import io.flutter.plugin.common.MethodChannel;
 import io.flutter.plugin.common.MethodChannel.MethodCallHandler;
 import io.flutter.plugin.common.MethodChannel.Result;
+import io.rong.imlib.IRongCoreListener;
+import io.rong.imlib.RongCoreClient;
+import io.rong.imlib.model.Message;
 import io.rong.imlib.model.MessageContent;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -269,6 +272,47 @@ public final class RCIMWrapperEngine implements MethodCallHandler {
   private MethodChannel channel;
 
   private RCIMIWEngine engine = null;
+
+  private final IRongCoreListener.MessageModifiedListener messageModifiedListener =
+      new IRongCoreListener.MessageModifiedListener() {
+        @Override
+        public void onMessageModified(List<Message> messages) {
+          final HashMap<String, Object> arguments = new HashMap<>();
+          List<String> messageUIds = new ArrayList<>();
+
+          if (messages != null) {
+            for (Message message : messages) {
+              if (message != null && message.getUId() != null && !message.getUId().isEmpty()) {
+                messageUIds.add(message.getUId());
+              }
+            }
+          }
+
+          arguments.put("messageUIds", messageUIds);
+          RCIMWrapperMainThreadPoster.post(
+              new Runnable() {
+                @Override
+                public void run() {
+                  if (channel != null) {
+                    channel.invokeMethod("engine:onRemoteMessageModified", arguments);
+                  }
+                }
+              });
+        }
+
+        @Override
+        public void onModifiedMessageSyncCompleted() {
+          RCIMWrapperMainThreadPoster.post(
+              new Runnable() {
+                @Override
+                public void run() {
+                  if (channel != null) {
+                    channel.invokeMethod("engine:onRemoteMessageModifiedSyncCompleted", null);
+                  }
+                }
+              });
+        }
+      };
 
   public List<Class<? extends MessageContent>> messageContentClassList = new ArrayList<>();
 
@@ -291,6 +335,7 @@ public final class RCIMWrapperEngine implements MethodCallHandler {
   }
 
   void unInit() {
+    RongCoreClient.getInstance().removeMessageModifiedListener(messageModifiedListener);
     context = null;
     channel.setMethodCallHandler(null);
   }
@@ -306,6 +351,8 @@ public final class RCIMWrapperEngine implements MethodCallHandler {
         engine = RCIMIWEngine.create(context, appKey, options);
         engine.setListener(new RCIMIWListenerImpl());
         engine.registerCustomMessage(messageContentClassList);
+        RongCoreClient.getInstance().removeMessageModifiedListener(messageModifiedListener);
+        RongCoreClient.getInstance().addMessageModifiedListener(messageModifiedListener);
         RCIMWrapperMainThreadPoster.success(result);
         break;
       case "engine:destroy":
@@ -1257,6 +1304,7 @@ public final class RCIMWrapperEngine implements MethodCallHandler {
   }
 
   private void destroy(@NonNull MethodCall call, @NonNull Result result) {
+    RongCoreClient.getInstance().removeMessageModifiedListener(messageModifiedListener);
     if (engine != null) {
       engine.destroy();
     }
